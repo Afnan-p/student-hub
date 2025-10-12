@@ -1,11 +1,13 @@
 // frontend/src/pages/Profile.jsx
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useProgress } from '../context/ProgressContext'; // ✅ ADDED
 import { profileService } from '../services/profileService';
 import Navbar from '../components/Navbar';
 
 const Profile = () => {
   const { user, logout } = useAuth();
+  const { progress, calculateOverallProgress } = useProgress(); // ✅ ADDED
   const [activeTab, setActiveTab] = useState('profile');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -103,10 +105,53 @@ const Profile = () => {
     }
   };
 
+  // ✅ ADDED: Progress tracking helper functions
+  const formatTime = (seconds) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+  };
+
+  const getTopFields = () => {
+    const fields = Object.entries(progress)
+      .map(([fieldName, fieldProgress]) => ({
+        name: fieldName,
+        progress: fieldProgress.progressPercentage || 0,
+        timeSpent: fieldProgress.totalTimeSpent || 0,
+        completed: fieldProgress.completedMaterials?.length || 0
+      }))
+      .sort((a, b) => b.progress - a.progress)
+      .slice(0, 3); // Top 3 fields
+
+    return fields;
+  };
+
+  const getRecentAchievements = () => {
+    const allAchievements = [];
+    Object.values(progress).forEach(fieldProgress => {
+      if (fieldProgress.achievements) {
+        allAchievements.push(...fieldProgress.achievements);
+      }
+    });
+    
+    // Sort by most recent and get latest 3
+    return allAchievements
+      .sort((a, b) => new Date(b.earnedAt) - new Date(a.earnedAt))
+      .slice(0, 3);
+  };
+
+  const overallProgress = calculateOverallProgress();
+  const topFields = getTopFields();
+  const recentAchievements = getRecentAchievements();
+
   if (!user) {
     return (
       <div>
-        <Navbar />
+
         <div style={{ padding: '2rem', textAlign: 'center' }}>
           <h2>Please log in to view your profile</h2>
         </div>
@@ -116,7 +161,7 @@ const Profile = () => {
 
   return (
     <div>
-      <Navbar />
+   
       
       <div style={{
         minHeight: '80vh',
@@ -124,7 +169,7 @@ const Profile = () => {
         padding: '2rem'
       }}>
         <div style={{
-          maxWidth: '800px',
+          maxWidth: '1000px', // ✅ Increased width for progress section
           margin: '0 auto',
           backgroundColor: 'white',
           borderRadius: '15px',
@@ -163,6 +208,186 @@ const Profile = () => {
             }}>
               {user.field} • {user.role}
             </div>
+          </div>
+
+          {/* ✅ ADDED: Progress Overview Section */}
+          <div style={{ 
+            padding: '1.5rem', 
+            borderBottom: '1px solid #e0e0e0',
+            backgroundColor: '#f8f9fa'
+          }}>
+            <h3 style={{ 
+              color: '#2c3e50', 
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem'
+            }}>
+              📊 Learning Progress
+            </h3>
+
+            {/* Overall Progress Stats */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: '1rem',
+              marginBottom: '1.5rem'
+            }}>
+              <div style={{
+                backgroundColor: 'white',
+                padding: '1rem',
+                borderRadius: '8px',
+                textAlign: 'center',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+              }}>
+                <div style={{ 
+                  fontSize: '1.5rem', 
+                  fontWeight: 'bold',
+                  color: '#3498db'
+                }}>
+                  {overallProgress}%
+                </div>
+                <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>
+                  Overall
+                </div>
+              </div>
+
+              <div style={{
+                backgroundColor: 'white',
+                padding: '1rem',
+                borderRadius: '8px',
+                textAlign: 'center',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+              }}>
+                <div style={{ 
+                  fontSize: '1.5rem', 
+                  fontWeight: 'bold',
+                  color: '#e74c3c'
+                }}>
+                  {Object.keys(progress).length}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>
+                  Active Fields
+                </div>
+              </div>
+
+              <div style={{
+                backgroundColor: 'white',
+                padding: '1rem',
+                borderRadius: '8px',
+                textAlign: 'center',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+              }}>
+                <div style={{ 
+                  fontSize: '1.5rem', 
+                  fontWeight: 'bold',
+                  color: '#2ecc71'
+                }}>
+                  {Object.values(progress).reduce((total, field) => 
+                    total + (field.completedMaterials?.length || 0), 0
+                  )}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>
+                  Completed
+                </div>
+              </div>
+            </div>
+
+            {/* Top Fields */}
+            {topFields.length > 0 && (
+              <div>
+                <h4 style={{ 
+                  color: '#495057', 
+                  marginBottom: '0.75rem',
+                  fontSize: '0.9rem'
+                }}>
+                  🎯 Top Fields
+                </h4>
+                <div style={{ display: 'grid', gap: '0.5rem' }}>
+                  {topFields.map((field, index) => (
+                    <div key={index} style={{
+                      backgroundColor: 'white',
+                      padding: '0.75rem',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: '0.8rem'
+                    }}>
+                      <span style={{ fontWeight: '500', textTransform: 'uppercase' }}>
+                        {field.name}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span style={{ fontWeight: 'bold', color: '#3498db' }}>
+                          {field.progress}%
+                        </span>
+                        <div style={{
+                          width: '60px',
+                          height: '4px',
+                          backgroundColor: '#ecf0f1',
+                          borderRadius: '2px',
+                          overflow: 'hidden'
+                        }}>
+                          <div style={{
+                            width: `${field.progress}%`,
+                            height: '100%',
+                            backgroundColor: '#3498db',
+                            borderRadius: '2px'
+                          }} />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Recent Achievements */}
+            {recentAchievements.length > 0 && (
+              <div style={{ marginTop: '1rem' }}>
+                <h4 style={{ 
+                  color: '#495057', 
+                  marginBottom: '0.75rem',
+                  fontSize: '0.9rem'
+                }}>
+                  🏆 Recent Achievements
+                </h4>
+                <div style={{ 
+                  display: 'flex', 
+                  gap: '0.5rem',
+                  flexWrap: 'wrap'
+                }}>
+                  {recentAchievements.map((achievement, index) => (
+                    <div key={index} style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.5rem 0.75rem',
+                      backgroundColor: '#fff3cd',
+                      borderRadius: '15px',
+                      border: '1px solid #ffeaa7',
+                      fontSize: '0.7rem'
+                    }}>
+                      <span>{achievement.icon}</span>
+                      <span style={{ fontWeight: '500' }}>
+                        {achievement.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {topFields.length === 0 && (
+              <div style={{
+                textAlign: 'center',
+                padding: '1rem',
+                color: '#7f8c8d',
+                fontSize: '0.9rem'
+              }}>
+                Start learning to track your progress! Visit any field and mark materials as completed.
+              </div>
+            )}
           </div>
 
           {/* Navigation Tabs */}

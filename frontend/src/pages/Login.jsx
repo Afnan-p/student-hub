@@ -44,7 +44,7 @@ const Login = () => {
 
   return (
     <div>
-      <Navbar />
+     
       <div style={{
         minHeight: '80vh',
         display: 'flex',

@@ -1,4 +1,4 @@
-// frontend/src/context/AuthContext.jsx
+// frontend/src/context/AuthContext.jsx - UPDATED & FIXED
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { authService } from '../services/authService';
 
@@ -27,7 +27,19 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  // REAL login function - calls actual backend API
+  // ✅ FIXED: Proper isAdmin function
+  const isAdmin = () => {
+    return user && user.role === 'admin';
+  };
+
+  // ✅ FIXED: Enhanced isAuthenticated function
+  const isAuthenticated = () => {
+    const token = authService.getToken();
+    const userData = authService.getCurrentUser();
+    return !!(token && userData && user);
+  };
+
+  // REAL login function
   const login = async (email, password) => {
     try {
       setLoading(true);
@@ -51,7 +63,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // REAL register function - calls actual backend API
+  // REAL register function
   const register = async (userData) => {
     try {
       setLoading(true);
@@ -75,11 +87,33 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Logout function
+  // ✅ FIXED: Enhanced logout function
   const logout = () => {
+    console.log('🔄 Logging out user...');
+    // Clear from localStorage first
     authService.logout();
+    // Clear from state
     setUser(null);
+    // Force complete cleanup
+    setTimeout(() => {
+      window.dispatchEvent(new Event('storage')); // Trigger storage event
+    }, 100);
   };
+
+  // Listen for storage changes (like when localStorage is cleared)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const token = authService.getToken();
+      const userData = authService.getCurrentUser();
+      
+      if (!token || !userData) {
+        setUser(null);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   const value = {
     user,
@@ -87,7 +121,8 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     loading,
-    isAuthenticated: !!user
+    isAuthenticated, // ✅ Now checks both state and localStorage
+    isAdmin // ✅ Proper function
   };
 
   return (

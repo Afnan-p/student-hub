@@ -1,10 +1,11 @@
-// frontend/src/components/Navbar.jsx
+// frontend/src/components/Navbar.jsx - CORRECTED
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Navbar = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  // ✅ FIXED: Add isAdmin to the destructuring
+  const { user, logout, isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
 
@@ -17,6 +18,8 @@ const Navbar = () => {
   const handleProfileClick = () => {
     setShowDropdown(!showDropdown);
   };
+
+  // ✅ REMOVED: Don't define isAdmin here - use the one from AuthContext
 
   return (
     <nav style={{
@@ -83,8 +86,37 @@ const Navbar = () => {
           Contact
         </Link>
 
+        {/* Admin Dashboard Link - Only show for admin users */}
+        {isAuthenticated() && isAdmin() && (
+          <Link 
+            to="/admin" 
+            style={{
+              color: 'white',
+              textDecoration: 'none',
+              padding: '0.5rem 1rem',
+              borderRadius: '4px',
+              backgroundColor: '#e74c3c',
+              transition: 'all 0.3s',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              fontWeight: '500'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.backgroundColor = '#c0392b';
+              e.target.style.transform = 'translateY(-2px)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.backgroundColor = '#e74c3c';
+              e.target.style.transform = 'translateY(0)';
+            }}
+          >
+            ⚙️ Admin
+          </Link>
+        )}
+
         {/* Authentication Section */}
-        {isAuthenticated ? (
+        {isAuthenticated() ? (
           // User is logged in - show user menu
           <div style={{ position: 'relative' }}>
             <button
@@ -112,14 +144,29 @@ const Navbar = () => {
                 width: '35px',
                 height: '35px',
                 borderRadius: '50%',
-                backgroundColor: '#3498db',
+                // ✅ FIXED: Use isAdmin() function call
+                backgroundColor: isAdmin() ? '#e74c3c' : '#3498db',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: '600',
-                fontSize: '0.9rem'
+                fontSize: '0.9rem',
+                position: 'relative'
               }}>
                 {user?.name?.charAt(0).toUpperCase()}
+                {/* Admin badge */}
+                {isAdmin() && (
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '-2px',
+                    right: '-2px',
+                    width: '12px',
+                    height: '12px',
+                    backgroundColor: '#f39c12',
+                    borderRadius: '50%',
+                    border: '2px solid #2c3e50'
+                  }} />
+                )}
               </div>
               <span style={{ fontWeight: '500' }}>
                 {user?.name?.split(' ')[0]}
@@ -136,7 +183,7 @@ const Navbar = () => {
                 backgroundColor: 'white',
                 borderRadius: '8px',
                 boxShadow: '0 5px 15px rgba(0,0,0,0.2)',
-                minWidth: '200px',
+                minWidth: '220px',
                 marginTop: '0.5rem',
                 zIndex: 1001
               }}>
@@ -144,13 +191,28 @@ const Navbar = () => {
                   padding: '1rem',
                   borderBottom: '1px solid #ecf0f1'
                 }}>
-                  <p style={{ 
-                    margin: 0, 
-                    fontWeight: '600',
-                    color: '#2c3e50'
-                  }}>
-                    {user?.name}
-                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <p style={{ 
+                      margin: 0, 
+                      fontWeight: '600',
+                      color: '#2c3e50'
+                    }}>
+                      {user?.name}
+                    </p>
+                    {/* ✅ FIXED: Use isAdmin() function call */}
+                    {isAdmin() && (
+                      <span style={{
+                        backgroundColor: '#e74c3c',
+                        color: 'white',
+                        padding: '0.2rem 0.5rem',
+                        borderRadius: '12px',
+                        fontSize: '0.7rem',
+                        fontWeight: 'bold'
+                      }}>
+                        ADMIN
+                      </span>
+                    )}
+                  </div>
                   <p style={{ 
                     margin: '0.25rem 0 0 0',
                     fontSize: '0.9rem',
@@ -167,9 +229,36 @@ const Navbar = () => {
                     borderRadius: '12px',
                     display: 'inline-block'
                   }}>
-                    {user?.field} Student
+                    {user?.field} {isAdmin() ? 'Admin' : 'Student'}
                   </p>
                 </div>
+                
+                {/* Admin Dashboard Link in Dropdown */}
+                {/* ✅ FIXED: Use isAdmin() function call */}
+                {isAdmin() && (
+                  <Link 
+                    to="/admin" 
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.75rem 1rem',
+                      color: '#2c3e50',
+                      textDecoration: 'none',
+                      transition: 'background-color 0.3s',
+                      borderBottom: '1px solid #ecf0f1'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.backgroundColor = '#fff5f5';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.backgroundColor = 'transparent';
+                    }}
+                  >
+                    <span style={{ color: '#e74c3c' }}>⚙️</span>
+                    Admin Dashboard
+                  </Link>
+                )}
                 
                 <Link 
                   to="/profile" 

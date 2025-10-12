@@ -82,7 +82,7 @@ const Home = () => {
   if (loading) {
     return (
       <div>
-        <Navbar />
+        
         <div style={{ 
           padding: '6rem 2rem', 
           textAlign: 'center',
@@ -108,8 +108,6 @@ const Home = () => {
 
   return (
     <div>
-      <Navbar />
-      
       {/* Error Message */}
       {error && (
         <div style={{

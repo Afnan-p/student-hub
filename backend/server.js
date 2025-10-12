@@ -1,4 +1,4 @@
-// backend/server.js - FIXED VERSION
+// backend/server.js - UPDATED WITH ADMIN ROUTES
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -18,7 +18,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-
 
 // Test routes
 app.get('/', (req, res) => {
@@ -224,9 +223,18 @@ const connectDB = async () => {
 
 const PORT = process.env.PORT || 5000;
 
-// Routes
-app.use('/api/auth', require('./routes/authRoutes'));
-app.use('/api/bookmarks', require('./routes/bookmarkRoutes'));
+// ✅ ADDED: Import routes
+const authRoutes = require('./routes/authRoutes');
+const bookmarkRoutes = require('./routes/bookmarkRoutes');
+const adminRoutes = require('./routes/adminRoutes'); // NEW
+const progressRoutes = require('./routes/progressRoutes'); // ✅ ADD PROGRESS ROUTES
+
+// ✅ ADDED: Use routes
+app.use('/api/auth', authRoutes);
+app.use('/api/bookmarks', bookmarkRoutes);
+app.use('/api/admin', adminRoutes); // NEW ADMIN ROUTES
+app.use('/api/progress', progressRoutes);
+
 
 // ✅ FIXED: 404 handler - Use proper Express syntax
 app.use((req, res, next) => {
@@ -261,5 +269,6 @@ app.listen(PORT, async () => {
   console.log(`   Health: http://localhost:${PORT}/api/health`);
   console.log(`   Fields: http://localhost:${PORT}/api/fields`);
   console.log(`   Sample Field: http://localhost:${PORT}/api/fields/computer-science`);
+  console.log(`   Admin Stats: http://localhost:${PORT}/api/admin/dashboard-stats`); // NEW
   console.log(`\n📚 Student Hub Backend Ready! 🎓\n`);
 });

@@ -4,6 +4,8 @@ import Navbar from '../components/Navbar';
 import { fieldService } from '../services/fieldService';
 import { bookmarkService } from '../services/bookmarkService';
 import { useAuth } from '../context/AuthContext';
+import ProgressDisplay from '../components/ProgressDisplay'; // ✅ ADDED
+import MaterialCompletionButton from '../components/MaterialCompletionButton'; // ✅ ADDED
 
 const FieldDetail = () => {
   const { fieldName } = useParams();
@@ -261,7 +263,10 @@ const FieldDetail = () => {
         minHeight: '70vh'
       }}>
         
-        {/* Study Materials Section with Bookmarks */}
+        {/* ✅ ADDED: Progress Tracking Display */}
+        {user && <ProgressDisplay fieldName={fieldName} />}
+
+        {/* Study Materials Section with Bookmarks & Progress Tracking */}
         <section style={{ 
           marginBottom: '4rem',
           backgroundColor: 'white',
@@ -318,7 +323,7 @@ const FieldDetail = () => {
                       style={{
                         position: 'absolute',
                         top: '1rem',
-                        right: '1rem',
+                        right: user ? '4rem' : '1rem', // Adjust position if progress button is shown
                         backgroundColor: 'transparent',
                         border: 'none',
                         fontSize: '1.5rem',
@@ -331,11 +336,26 @@ const FieldDetail = () => {
                       {isSaved ? '❤️' : '🤍'}
                     </button>
 
+                    {/* ✅ ADDED: Progress Completion Button */}
+                    {user && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '1rem',
+                        right: '1rem'
+                      }}>
+                        <MaterialCompletionButton 
+                          fieldName={fieldName}
+                          materialId={material.id.toString()}
+                          materialTitle={material.title}
+                        />
+                      </div>
+                    )}
+
                     <h3 style={{ 
                       margin: 0, 
                       color: '#2c3e50',
                       fontSize: '1.2rem',
-                      paddingRight: '3rem'
+                      paddingRight: user ? '8rem' : '3rem' // Adjust padding based on buttons
                     }}>
                       {material.title}
                     </h3>
