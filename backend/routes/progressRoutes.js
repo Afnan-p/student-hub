@@ -1,4 +1,4 @@
-// backend/routes/progressRoutes.js
+// backend/routes/progressRoutes.js - CORRECT VERSION
 const express = require('express');
 const {
   getUserProgress,
@@ -6,16 +6,16 @@ const {
   markMaterialCompleted,
   updateStudyTime
 } = require('../controllers/progressController');
-const { protect } = require('../middleware/authMiddleware');
+const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 // All routes are protected
-router.use(protect);
+router.use(authMiddleware.protect);
 
 router.get('/', getUserProgress);
 router.get('/field/:fieldName', getFieldProgress);
-router.post('/complete', markMaterialCompleted);
+router.post('/complete', markMaterialCompleted); // ✅ THIS LINE MUST EXIST
 router.put('/time', updateStudyTime);
 
 module.exports = router;

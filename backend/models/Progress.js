@@ -1,4 +1,4 @@
-// backend/models/Progress.js
+// backend/models/Progress.js - CORRECTED VERSION
 const mongoose = require('mongoose');
 
 const progressSchema = new mongoose.Schema({
@@ -14,18 +14,21 @@ const progressSchema = new mongoose.Schema({
   },
   completedMaterials: [{
     materialId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Material'
+      type: String, // ✅ CHANGE FROM ObjectId TO String
+      required: true
     },
     completedAt: {
       type: Date,
       default: Date.now
     },
-    timeSpent: Number // in seconds
+    timeSpent: {
+      type: Number,
+      default: 0
+    }
   }],
   totalTimeSpent: {
     type: Number,
-    default: 0 // in seconds
+    default: 0
   },
   skillLevel: {
     type: String,
@@ -38,14 +41,17 @@ const progressSchema = new mongoose.Schema({
   },
   achievements: [{
     name: String,
-    earnedAt: Date,
+    earnedAt: {
+      type: Date,
+      default: Date.now
+    },
     icon: String
   }]
 }, {
   timestamps: true
 });
 
-// Compound index to ensure one progress document per user-field combination
+// Compound index
 progressSchema.index({ user: 1, field: 1 }, { unique: true });
 
 module.exports = mongoose.model('Progress', progressSchema);

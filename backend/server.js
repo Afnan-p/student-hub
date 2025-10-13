@@ -226,15 +226,14 @@ const PORT = process.env.PORT || 5000;
 // ✅ ADDED: Import routes
 const authRoutes = require('./routes/authRoutes');
 const bookmarkRoutes = require('./routes/bookmarkRoutes');
-const adminRoutes = require('./routes/adminRoutes'); // NEW
+const adminRoutes = require('./routes/adminRoutes');
 const progressRoutes = require('./routes/progressRoutes'); // ✅ ADD PROGRESS ROUTES
 
 // ✅ ADDED: Use routes
 app.use('/api/auth', authRoutes);
 app.use('/api/bookmarks', bookmarkRoutes);
-app.use('/api/admin', adminRoutes); // NEW ADMIN ROUTES
-app.use('/api/progress', progressRoutes);
-
+app.use('/api/admin', adminRoutes);
+app.use('/api/progress', progressRoutes); // ✅ FIXED: Removed syntax error
 
 // ✅ FIXED: 404 handler - Use proper Express syntax
 app.use((req, res, next) => {

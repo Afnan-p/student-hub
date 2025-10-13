@@ -184,7 +184,7 @@ const FieldDetail = () => {
   if (loading) {
     return (
       <div>
-        <Navbar />
+      
         <div style={{ 
           padding: '4rem 2rem', 
           textAlign: 'center',
@@ -214,7 +214,7 @@ const FieldDetail = () => {
 
   return (
     <div>
-      <Navbar />
+     
       
       {/* Error Message */}
       {error && (

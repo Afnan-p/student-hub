@@ -1,10 +1,39 @@
-// frontend/src/components/ProgressDisplay.jsx
-import React from 'react';
-import { useProgress } from '../context/ProgressContext';
+// frontend/src/components/ProgressDisplay.jsx - CREATE THIS
+import React, { useState, useEffect } from 'react';
+import { progressService } from '../services/progressService';
+import { useAuth } from '../context/AuthContext';
 
 const ProgressDisplay = ({ fieldName }) => {
-  const { getFieldProgress } = useProgress();
-  const progress = getFieldProgress(fieldName);
+  const [progress, setProgress] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      loadProgress();
+    }
+  }, [fieldName, user]);
+
+  const loadProgress = async () => {
+    try {
+      const response = await progressService.getFieldProgress(fieldName);
+      setProgress(response.data);
+    } catch (error) {
+      console.error('Error loading progress:', error);
+      // Create default progress if none exists
+      setProgress({
+        field: fieldName,
+        completedMaterials: [],
+        totalTimeSpent: 0,
+        skillLevel: 'beginner',
+        progressPercentage: 0,
+        totalMaterials: 0,
+        achievements: []
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const formatTime = (seconds) => {
     const hours = Math.floor(seconds / 3600);
@@ -25,13 +54,28 @@ const ProgressDisplay = ({ fieldName }) => {
     }
   };
 
+  if (loading) {
+    return (
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '12px',
+        padding: '1.5rem',
+        boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+        marginBottom: '2rem',
+        textAlign: 'center'
+      }}>
+        Loading your progress...
+      </div>
+    );
+  }
+
   return (
     <div style={{
       backgroundColor: 'white',
       borderRadius: '12px',
       padding: '1.5rem',
       boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-      marginBottom: '1.5rem'
+      marginBottom: '2rem'
     }}>
       <h3 style={{ 
         margin: '0 0 1rem 0', 
@@ -80,7 +124,7 @@ const ProgressDisplay = ({ fieldName }) => {
           color: '#7f8c8d',
           marginTop: '0.25rem'
         }}>
-          {progress.completedMaterials.length} of {progress.totalMaterials} materials completed
+          {progress.completedMaterials?.length || 0} materials completed
         </div>
       </div>
 
@@ -98,7 +142,7 @@ const ProgressDisplay = ({ fieldName }) => {
           borderRadius: '8px'
         }}>
           <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#3498db' }}>
-            {progress.completedMaterials.length}
+            {progress.completedMaterials?.length || 0}
           </div>
           <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>
             Completed

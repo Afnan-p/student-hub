@@ -1,5 +1,5 @@
 // frontend/src/context/ProgressContext.jsx
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { progressService } from '../services/progressService';
 import { useAuth } from './AuthContext';
 
@@ -15,20 +15,20 @@ export const useProgress = () => {
 
 export const ProgressProvider = ({ children }) => {
   const [progress, setProgress] = useState({});
-  const [loading, setLoading] = useState(true);
-  const { user, isAuthenticated } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
-    if (isAuthenticated() && user) {
-      loadProgress();
+    if (user) {
+      loadUserProgress();
     }
   }, [user]);
 
-  const loadProgress = async () => {
+  const loadUserProgress = async () => {
     try {
       setLoading(true);
-      const progressData = await progressService.getUserProgress();
-      setProgress(progressData.data || {});
+      const response = await progressService.getUserProgress();
+      setProgress(response.data);
     } catch (error) {
       console.error('Error loading progress:', error);
     } finally {
@@ -36,53 +36,72 @@ export const ProgressProvider = ({ children }) => {
     }
   };
 
-  const markMaterialCompleted = async (fieldName, materialId, timeSpent = 0) => {
+  const updateProgress = async (progressData) => {
     try {
-      await progressService.markMaterialCompleted(fieldName, materialId, timeSpent);
-      await loadProgress(); // Reload progress data
+      const response = await progressService.markMaterialCompleted(
+        progressData.field,
+        progressData.materialId,
+        progressData.timeSpent
+      );
+      
+      // Update local state
+      setProgress(prev => ({
+        ...prev,
+        [progressData.field]: response.data
+      }));
+      
+      return response.data;
     } catch (error) {
-      console.error('Error marking material completed:', error);
+      console.error('Error updating progress:', error);
       throw error;
     }
   };
 
-  const updateStudyTime = async (fieldName, additionalTime) => {
+  const updateStudyTime = async (field, additionalTime) => {
     try {
-      await progressService.updateTimeSpent(fieldName, additionalTime);
-      await loadProgress();
+      const response = await progressService.updateTimeSpent(field, additionalTime);
+      
+      // Update local state
+      setProgress(prev => ({
+        ...prev,
+        [field]: response.data
+      }));
+      
+      return response.data;
     } catch (error) {
       console.error('Error updating study time:', error);
+      throw error;
     }
   };
 
   const getFieldProgress = (fieldName) => {
     return progress[fieldName] || {
+      field: fieldName,
       completedMaterials: [],
       totalTimeSpent: 0,
       skillLevel: 'beginner',
-      progressPercentage: 0
+      progressPercentage: 0,
+      totalMaterials: 0,
+      achievements: []
     };
   };
 
-  const calculateOverallProgress = () => {
+  const getOverallProgress = () => {
     const fields = Object.values(progress);
     if (fields.length === 0) return 0;
-
-    const totalProgress = fields.reduce((sum, field) => {
-      return sum + (field.progressPercentage || 0);
-    }, 0);
-
-    return Math.round(totalProgress / fields.length);
+    
+    const totalPercentage = fields.reduce((sum, field) => sum + (field.progressPercentage || 0), 0);
+    return Math.round(totalPercentage / fields.length);
   };
 
   const value = {
     progress,
     loading,
-    markMaterialCompleted,
+    updateProgress,
     updateStudyTime,
     getFieldProgress,
-    calculateOverallProgress,
-    refreshProgress: loadProgress
+    getOverallProgress,
+    refreshProgress: loadUserProgress
   };
 
   return (
